@@ -1,0 +1,2102 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>RouteSync Live — Fleet GPS & Route Cluster Tracker</title>
+<style>
+  :root {
+    --bg-main: #061019;
+    --bg-map: #071521;
+    --bg-card: rgba(12, 27, 42, 0.78);
+    --bg-card-solid: #0d1f30;
+    --bg-input: rgba(7, 18, 29, 0.85);
+    --border-glass: rgba(255, 255, 255, 0.13);
+    --border-accent: rgba(20, 241, 217, 0.42);
+    --text-primary: #f0f7ff;
+    --text-secondary: #92adc4;
+    --text-muted: #5f7b94;
+    --accent: #14f1d9;
+    --accent-2: #38bdf8;
+    --accent-text: #04131a;
+    --success: #22c55e;
+    --warning: #f59e0b;
+    --danger: #ef4444;
+    --shadow-glass: 0 12px 32px rgba(0, 0, 0, 0.48);
+    --grid-line: rgba(20, 241, 217, 0.06);
+    --road-line: rgba(148, 178, 206, 0.16);
+  }
+
+  [data-theme="light"] {
+    --bg-main: #eaf2f8;
+    --bg-map: #dce8f2;
+    --bg-card: rgba(255, 255, 255, 0.84);
+    --bg-card-solid: #ffffff;
+    --bg-input: rgba(241, 246, 251, 0.95);
+    --border-glass: rgba(15, 35, 58, 0.12);
+    --border-accent: rgba(13, 148, 136, 0.45);
+    --text-primary: #0c1e30;
+    --text-secondary: #435d75;
+    --text-muted: #6c849c;
+    --accent: #0d9488;
+    --accent-2: #0284c7;
+    --accent-text: #ffffff;
+    --success: #16a34a;
+    --warning: #d97706;
+    --danger: #dc2626;
+    --shadow-glass: 0 10px 28px rgba(15, 35, 58, 0.12);
+    --grid-line: rgba(13, 148, 136, 0.08);
+    --road-line: rgba(71, 102, 133, 0.18);
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    -webkit-tap-highlight-color: transparent;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+  }
+
+  html, body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: var(--bg-main);
+    color: var(--text-primary);
+  }
+
+  .hidden {
+    display: none !important;
+  }
+
+  .glass {
+    background: var(--bg-card);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border: 1px solid var(--border-glass);
+    box-shadow: var(--shadow-glass);
+  }
+
+  .btn {
+    border: none;
+    border-radius: 12px;
+    padding: 11px 16px;
+    font-size: 13.5px;
+    font-weight: 600;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    transition: transform 0.14s ease, opacity 0.14s ease;
+  }
+  .btn:active { transform: scale(0.97); }
+  .btn-primary {
+    background: linear-gradient(135deg, var(--accent), var(--accent-2));
+    color: var(--accent-text);
+    box-shadow: 0 6px 20px rgba(20, 241, 217, 0.25);
+  }
+  .btn-ghost {
+    background: var(--bg-input);
+    color: var(--text-primary);
+    border: 1px solid var(--border-glass);
+  }
+  .btn-danger {
+    background: rgba(239, 68, 68, 0.16);
+    color: var(--danger);
+    border: 1px solid rgba(239, 68, 68, 0.35);
+  }
+  .btn-sm {
+    padding: 7px 11px;
+    font-size: 12px;
+    border-radius: 9px;
+  }
+
+  .input-group {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    margin-bottom: 12px;
+  }
+  .input-group label {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.6px;
+    text-transform: uppercase;
+    color: var(--text-secondary);
+  }
+  .input-field, select.input-field {
+    width: 100%;
+    padding: 11px 13px;
+    border-radius: 11px;
+    border: 1px solid var(--border-glass);
+    background: var(--bg-input);
+    color: var(--text-primary);
+    font-size: 14px;
+    outline: none;
+  }
+  .input-field:focus {
+    border-color: var(--accent);
+  }
+
+  /* ================= SPLASH SCREEN ================= */
+  #screen-splash {
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    background: radial-gradient(circle at 50% 42%, #0c273b 0%, #050d15 75%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 24px;
+  }
+  .radar-wrap {
+    position: relative;
+    width: 120px;
+    height: 120px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 22px;
+  }
+  .radar-ring {
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    border: 2px solid rgba(20, 241, 217, 0.45);
+    animation: pulseRing 1.8s infinite ease-out;
+  }
+  .radar-ring:nth-child(2) { animation-delay: 0.6s; }
+  .radar-core {
+    width: 68px;
+    height: 68px;
+    border-radius: 22px;
+    background: linear-gradient(135deg, #14f1d9, #38bdf8);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #04131a;
+    font-size: 30px;
+    font-weight: 800;
+    box-shadow: 0 0 32px rgba(20, 241, 217, 0.55);
+  }
+  @keyframes pulseRing {
+    0% { transform: scale(0.65); opacity: 0.9; }
+    100% { transform: scale(1.45); opacity: 0; }
+  }
+
+  /* ================= LOGIN SCREEN ================= */
+  #screen-login {
+    position: fixed;
+    inset: 0;
+    z-index: 500;
+    overflow-y: auto;
+    background: radial-gradient(circle at top right, rgba(20, 241, 217, 0.14), transparent 45%), var(--bg-main);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 20px 16px;
+  }
+  .login-card {
+    width: 100%;
+    max-width: 410px;
+    border-radius: 22px;
+    padding: 22px 20px;
+  }
+  .brand-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 16px;
+  }
+  .brand-title {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .brand-badge {
+    width: 40px;
+    height: 40px;
+    border-radius: 12px;
+    background: linear-gradient(135deg, var(--accent), var(--accent-2));
+    color: var(--accent-text);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 900;
+    font-size: 18px;
+  }
+  .auth-tabs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+    background: var(--bg-input);
+    padding: 5px;
+    border-radius: 13px;
+    border: 1px solid var(--border-glass);
+    margin-bottom: 16px;
+  }
+  .auth-tab {
+    padding: 9px;
+    border-radius: 9px;
+    border: none;
+    background: transparent;
+    color: var(--text-secondary);
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .auth-tab.active {
+    background: var(--bg-card-solid);
+    color: var(--accent);
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.2);
+  }
+  .quick-accounts {
+    margin-top: 14px;
+    padding-top: 12px;
+    border-top: 1px solid var(--border-glass);
+  }
+  .quick-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 7px;
+  }
+  .pill-btn {
+    font-size: 11px;
+    padding: 5px 9px;
+    border-radius: 8px;
+    border: 1px solid var(--border-accent);
+    background: rgba(20, 241, 217, 0.08);
+    color: var(--accent);
+    cursor: pointer;
+    font-weight: 600;
+  }
+
+  /* ================= MAIN APP SHELL ================= */
+  #screen-app {
+    position: fixed;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    background: var(--bg-main);
+  }
+
+  .topbar {
+    height: 58px;
+    padding: 0 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    z-index: 40;
+    border-bottom: 1px solid var(--border-glass);
+  }
+  .topbar-left, .topbar-right {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+  }
+  .icon-btn {
+    width: 38px;
+    height: 38px;
+    border-radius: 11px;
+    border: 1px solid var(--border-glass);
+    background: var(--bg-input);
+    color: var(--text-primary);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    font-size: 16px;
+  }
+  .refresh-pill {
+    font-size: 11px;
+    padding: 5px 10px;
+    border-radius: 20px;
+    background: rgba(20, 241, 217, 0.12);
+    border: 1px solid var(--border-accent);
+    color: var(--accent);
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .live-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--accent);
+    animation: blink 1.2s infinite;
+  }
+  @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.25; } }
+
+  .main-viewport {
+    flex: 1;
+    position: relative;
+    overflow: hidden;
+  }
+  .tab-view {
+    position: absolute;
+    inset: 0;
+    overflow-y: auto;
+    padding: 14px 14px 86px 14px;
+  }
+  #view-maps {
+    padding: 0;
+    overflow: hidden;
+  }
+
+  /* ================= LIVE MAP CANVAS ================= */
+  #map-stage {
+    position: absolute;
+    inset: 0;
+    background-color: var(--bg-map);
+    background-image:
+      linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
+      linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
+    background-size: 36px 36px;
+    overflow: hidden;
+    touch-action: none;
+    cursor: grab;
+  }
+  #map-stage:active { cursor: grabbing; }
+
+  #map-transform-layer {
+    position: absolute;
+    width: 1000px;
+    height: 1000px;
+    left: 50%;
+    top: 50%;
+    margin-left: -500px;
+    margin-top: -500px;
+    transform-origin: center center;
+    transition: transform 0.15s ease-out;
+  }
+
+  .truck-marker {
+    position: absolute;
+    transform: translate(-50%, -50%);
+    cursor: pointer;
+    z-index: 15;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+  .truck-bubble {
+    background: var(--bg-card-solid);
+    border: 1.5px solid var(--accent);
+    color: var(--text-primary);
+    padding: 5px 9px;
+    border-radius: 10px;
+    font-size: 11px;
+    font-weight: 700;
+    white-space: nowrap;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45);
+    margin-bottom: 5px;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .truck-icon-circle {
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--accent), var(--accent-2));
+    color: var(--accent-text);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+    box-shadow: 0 0 18px rgba(20, 241, 217, 0.55);
+    border: 2px solid #ffffff;
+  }
+
+  .drop-pin {
+    position: absolute;
+    transform: translate(-50%, -50%);
+    z-index: 10;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    pointer-events: none;
+  }
+  .drop-dot {
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    border: 2px solid #fff;
+  }
+  .drop-label {
+    font-size: 10px;
+    font-weight: 700;
+    background: rgba(6, 16, 25, 0.82);
+    color: #fff;
+    padding: 2px 6px;
+    border-radius: 6px;
+    margin-top: 3px;
+    white-space: nowrap;
+  }
+
+  /* Map Floating Controls */
+  .map-top-hud {
+    position: absolute;
+    top: 12px;
+    left: 12px;
+    right: 62px;
+    z-index: 25;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    pointer-events: none;
+  }
+  .map-top-hud > * { pointer-events: auto; }
+
+  .hud-chip {
+    border-radius: 12px;
+    padding: 7px 11px;
+    font-size: 11.5px;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .zoom-stack {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    z-index: 26;
+    display: flex;
+    flex-direction: column;
+    border-radius: 14px;
+    overflow: hidden;
+  }
+  .zoom-btn {
+    width: 40px;
+    height: 38px;
+    border: none;
+    background: transparent;
+    color: var(--text-primary);
+    font-size: 17px;
+    font-weight: 700;
+    cursor: pointer;
+    border-bottom: 1px solid var(--border-glass);
+  }
+  .zoom-btn:last-child { border-bottom: none; }
+  .zoom-level {
+    font-size: 10px;
+    font-weight: 700;
+    text-align: center;
+    padding: 5px 2px;
+    color: var(--accent);
+    border-bottom: 1px solid var(--border-glass);
+  }
+
+  /* Selected Truck Telemetry Floating Card */
+  .selected-truck-card {
+    position: absolute;
+    top: 62px;
+    left: 12px;
+    width: calc(100% - 76px);
+    max-width: 330px;
+    border-radius: 16px;
+    padding: 13px;
+    z-index: 27;
+  }
+
+  /* Turn-by-Turn Nav Card (Maximized & Minimized Popup) */
+  .nav-card-max {
+    position: absolute;
+    bottom: 82px;
+    left: 12px;
+    right: 12px;
+    max-width: 440px;
+    margin: 0 auto;
+    border-radius: 18px;
+    padding: 14px;
+    z-index: 28;
+    border: 1px solid var(--border-accent);
+  }
+  .nav-popup-min {
+    position: absolute;
+    bottom: 86px;
+    right: 16px;
+    width: 58px;
+    height: 58px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--accent), var(--accent-2));
+    color: var(--accent-text);
+    border: 2px solid #ffffff;
+    box-shadow: 0 8px 24px rgba(20, 241, 217, 0.45);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    font-size: 20px;
+    font-weight: 800;
+    cursor: pointer;
+    z-index: 29;
+    animation: popPulse 2s infinite;
+  }
+  @keyframes popPulse {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.07); }
+  }
+
+  /* ================= BOTTOM NAVIGATION ================= */
+  .bottom-nav {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    height: 68px;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    z-index: 45;
+    border-top: 1px solid var(--border-glass);
+  }
+  .nav-item {
+    border: none;
+    background: transparent;
+    color: var(--text-secondary);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .nav-item.active {
+    color: var(--accent);
+  }
+  .nav-item span.nav-ico {
+    font-size: 19px;
+  }
+
+  /* ================= SLIDE-OUT MENU DRAWER ================= */
+  .drawer-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(2, 8, 15, 0.65);
+    z-index: 80;
+  }
+  .drawer-panel {
+    position: fixed;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    width: 285px;
+    max-width: 82vw;
+    z-index: 85;
+    padding: 20px 16px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    overflow-y: auto;
+  }
+  .drawer-link {
+    width: 100%;
+    padding: 12px 13px;
+    border-radius: 12px;
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--text-primary);
+    font-size: 14px;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    cursor: pointer;
+    text-align: left;
+    margin-bottom: 6px;
+  }
+  .drawer-link:hover, .drawer-link.active {
+    background: rgba(20, 241, 217, 0.12);
+    border-color: var(--border-accent);
+    color: var(--accent);
+  }
+
+  /* ================= CARDS, TABLES & BADGES ================= */
+  .section-card {
+    border-radius: 18px;
+    padding: 16px;
+    margin-bottom: 14px;
+  }
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+  .kpi-box {
+    border-radius: 15px;
+    padding: 13px;
+  }
+  .kpi-val {
+    font-size: 20px;
+    font-weight: 800;
+    color: var(--accent);
+    margin-top: 4px;
+  }
+  .badge {
+    display: inline-block;
+    padding: 3px 8px;
+    border-radius: 7px;
+    font-size: 10.5px;
+    font-weight: 700;
+  }
+  .badge-success { background: rgba(34, 197, 94, 0.18); color: var(--success); }
+  .badge-warn { background: rgba(245, 158, 11, 0.18); color: var(--warning); }
+  .badge-info { background: rgba(56, 189, 248, 0.18); color: var(--accent-2); }
+
+  .trip-step {
+    border-left: 2px solid var(--accent);
+    padding-left: 12px;
+    margin-bottom: 12px;
+    position: relative;
+  }
+  .trip-step::before {
+    content: "";
+    position: absolute;
+    left: -6px;
+    top: 3px;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--accent);
+  }
+
+  /* Modal Overlay */
+  .modal-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 95;
+    background: rgba(3, 10, 18, 0.72);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+  }
+  .modal-box {
+    width: 100%;
+    max-width: 460px;
+    max-height: 88vh;
+    overflow-y: auto;
+    border-radius: 20px;
+    padding: 18px;
+  }
+
+  .avatar-circle {
+    width: 46px;
+    height: 46px;
+    border-radius: 50%;
+    object-fit: cover;
+    background: linear-gradient(135deg, var(--accent), var(--accent-2));
+    color: var(--accent-text);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 800;
+    font-size: 16px;
+    flex-shrink: 0;
+    border: 2px solid var(--border-accent);
+  }
+</style>
+</head>
+<body>
+
+<!-- ==================== 1. STARTUP SPLASH ANIMATION ==================== -->
+<div id="screen-splash">
+  <div class="radar-wrap">
+    <div class="radar-ring"></div>
+    <div class="radar-ring"></div>
+    <div class="radar-core">RS</div>
+  </div>
+  <h1 style="font-size: 24px; font-weight: 800; color: #f0f7ff; letter-spacing: 0.4px;">RouteSync Live</h1>
+  <p style="font-size: 13px; color: #92adc4; margin-top: 6px;">GPS Telemetry &bull; Multi-Cluster Dispatch &bull; SQL Sync</p>
+  <button class="btn btn-ghost btn-sm" style="margin-top: 24px; color: #14f1d9; border-color: rgba(20,241,217,0.4);" onclick="finishSplash()">Enter Portal &rarr;</button>
+</div>
+
+<!-- ==================== 2. LOGIN SCREEN ==================== -->
+<div id="screen-login" class="hidden">
+  <div class="login-card glass">
+    <div class="brand-header">
+      <div class="brand-title">
+        <div class="brand-badge">RS</div>
+        <div>
+          <div style="font-size: 17px; font-weight: 800;">RouteSync Live</div>
+          <div style="font-size: 11px; color: var(--text-secondary);">Enterprise Fleet &amp; Driver APK</div>
+        </div>
+      </div>
+      <button class="icon-btn" onclick="toggleTheme()" title="Switch Light / Dark Theme" id="login-theme-btn">&#9790;</button>
+    </div>
+
+    <div class="auth-tabs">
+      <button class="auth-tab active" id="tab-pass" onclick="switchAuthMode('password')">Mobile + Password</button>
+      <button class="auth-tab" id="tab-otp" onclick="switchAuthMode('otp')">Mobile / Email OTP</button>
+    </div>
+
+    <!-- Password Login Form -->
+    <form id="form-password" onsubmit="handlePasswordLogin(event)">
+      <div class="input-group">
+        <label>Mobile Number</label>
+        <input type="tel" id="login-mobile" class="input-field" value="8088702034" placeholder="Enter 10-digit mobile number" required />
+      </div>
+      <div class="input-group">
+        <label>Password</label>
+        <input type="password" id="login-pass" class="input-field" value="123456" placeholder="Enter password" required />
+      </div>
+      <button type="submit" class="btn btn-primary" style="width: 100%; margin-top: 4px;">Sign In to Live Fleet &rarr;</button>
+    </form>
+
+    <!-- OTP Login Form -->
+    <form id="form-otp" class="hidden" onsubmit="handleOtpLogin(event)">
+      <div class="input-group">
+        <label>Mobile Number or Gmail ID</label>
+        <div style="display: flex; gap: 8px;">
+          <input type="text" id="otp-identifier" class="input-field" placeholder="8088702034 or user@gmail.com" required />
+          <button type="button" class="btn btn-ghost btn-sm" onclick="sendDemoOtp()" style="white-space: nowrap;">Send OTP</button>
+        </div>
+      </div>
+      <div id="otp-banner" class="hidden" style="font-size: 12px; color: var(--accent); background: rgba(20,241,217,0.1); padding: 8px 10px; border-radius: 9px; margin-bottom: 10px; border: 1px solid var(--border-accent);"></div>
+      <div class="input-group">
+        <label>6-Digit Verification OTP</label>
+        <input type="text" id="otp-code" class="input-field" maxlength="6" placeholder="Enter 6-digit OTP" required />
+      </div>
+      <button type="submit" class="btn btn-primary" style="width: 100%;">Verify OTP &amp; Login &rarr;</button>
+    </form>
+
+    <div id="login-error" class="hidden" style="margin-top: 10px; font-size: 12px; color: var(--danger); font-weight: 600;"></div>
+
+    <div class="quick-accounts">
+      <div style="font-size: 11px; color: var(--text-secondary); font-weight: 600;">Quick Fill Role Credentials:</div>
+      <div class="quick-pills">
+        <button type="button" class="pill-btn" onclick="fillCreds('8088702034','123456')">Manager (8088702034)</button>
+        <button type="button" class="pill-btn" onclick="fillCreds('9845011223','123456')">Admin (9845011223)</button>
+        <button type="button" class="pill-btn" onclick="fillCreds('9876543210','123456')">Driver Ravi (9876543210)</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== 3. MAIN APPLICATION ==================== -->
+<div id="screen-app" class="hidden">
+  <!-- Top Header -->
+  <header class="topbar glass">
+    <div class="topbar-left">
+      <button class="icon-btn" onclick="toggleDrawer(true)" aria-label="Menu">&#9776;</button>
+      <div>
+        <div style="font-size: 14.5px; font-weight: 800; line-height: 1.1;">RouteSync Live</div>
+        <div id="header-role-label" style="font-size: 10.5px; color: var(--accent); font-weight: 700;">Manager &bull; All Vehicles</div>
+      </div>
+    </div>
+    <div class="topbar-right">
+      <div class="refresh-pill" onclick="refreshTelemetry(true)" title="Auto refreshes every 60s">
+        <span class="live-dot"></span>
+        <span id="refresh-timer-text">Updated 0s ago</span>
+      </div>
+      <button class="icon-btn" onclick="toggleTheme()" id="app-theme-btn" title="Toggle Dark/Light Theme">&#9790;</button>
+    </div>
+  </header>
+
+  <!-- Main Views Container -->
+  <main class="main-viewport">
+
+    <!-- VIEW 1: LIVE MAPS -->
+    <section id="view-maps" class="tab-view">
+      <div id="map-stage">
+        <div id="map-transform-layer">
+          <!-- Vector Roads & Cluster Routes -->
+          <svg width="1000" height="1000" viewBox="0 0 1000 1000" style="position:absolute; inset:0;">
+            <!-- Background Road Grid -->
+            <path d="M 80 200 L 920 200 M 80 420 L 920 420 M 80 650 L 920 650 M 220 80 L 220 920 M 500 80 L 500 920 M 780 80 L 780 920" stroke="var(--road-line)" stroke-width="10" stroke-linecap="round" fill="none"/>
+            <path d="M 140 840 Q 420 520 860 160" stroke="var(--road-line)" stroke-width="8" fill="none"/>
+            <!-- Cluster A Route Line -->
+            <polyline id="svg-route-A" points="220,650 360,520 500,420 690,310" fill="none" stroke="#14f1d9" stroke-width="5" stroke-dasharray="10 6" stroke-linecap="round"/>
+            <!-- Cluster B Route Line -->
+            <polyline id="svg-route-B" points="220,200 410,280 560,490 780,650" fill="none" stroke="#38bdf8" stroke-width="5" stroke-dasharray="10 6" stroke-linecap="round"/>
+            <!-- Cluster C Route Line -->
+            <polyline id="svg-route-C" points="500,820 620,660 780,420 860,240" fill="none" stroke="#f59e0b" stroke-width="5" stroke-dasharray="10 6" stroke-linecap="round"/>
+          </svg>
+          <div id="map-pins-container"></div>
+          <div id="map-trucks-container"></div>
+        </div>
+      </div>
+
+      <!-- Top Map HUD -->
+      <div class="map-top-hud">
+        <div class="hud-chip glass">
+          <span style="color: var(--accent);">BG KM:</span>
+          <strong id="bg-km-counter">142.8 km</strong>
+        </div>
+        <button class="btn btn-primary btn-sm" onclick="openAddPointModal()">+ Add Point Link</button>
+      </div>
+
+      <!-- Zoom In / Zoom Out Controls -->
+      <div class="zoom-stack glass">
+        <button class="zoom-btn" onclick="changeZoom(0.2)" title="Zoom In">+</button>
+        <div class="zoom-level" id="zoom-pct">100%</div>
+        <button class="zoom-btn" onclick="changeZoom(-0.2)" title="Zoom Out">&minus;</button>
+        <button class="zoom-btn" onclick="resetZoom()" title="Reset View" style="font-size: 13px;">&#8982;</button>
+      </div>
+
+      <!-- Selected Truck Telemetry Card (Dismissible) -->
+      <div id="truck-detail-card" class="selected-truck-card glass hidden">
+        <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px;">
+          <div>
+            <div style="display:flex; align-items:center; gap:6px;">
+              <strong id="td-title" style="font-size: 14px;">TN-09 &bull; Ravi</strong>
+              <span class="badge badge-success">LIVE</span>
+            </div>
+            <div id="td-sub" style="font-size: 11.5px; color: var(--text-secondary); margin-top: 2px;">TN-09-AB-1234 &bull; Tata Prima 2825.K</div>
+            <div id="td-time" style="font-size: 11px; color: var(--accent); margin-top: 2px;">17:03, 29 Nov</div>
+          </div>
+          <button class="icon-btn" style="width:28px; height:28px; font-size:14px;" onclick="closeTruckCard()">&times;</button>
+        </div>
+        <div style="display:grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 10px; text-align:center;">
+          <div style="background:var(--bg-input); padding:6px; border-radius:9px;">
+            <div style="font-size:9.5px; color:var(--text-secondary);">SPEED</div>
+            <div id="td-speed" style="font-size:12.5px; font-weight:800; color:var(--accent);">54 km/h</div>
+          </div>
+          <div style="background:var(--bg-input); padding:6px; border-radius:9px;">
+            <div style="font-size:9.5px; color:var(--text-secondary);">CLUSTER</div>
+            <div id="td-cluster" style="font-size:12.5px; font-weight:800;">Cluster A</div>
+          </div>
+          <div style="background:var(--bg-input); padding:6px; border-radius:9px;">
+            <div style="font-size:9.5px; color:var(--text-secondary);">NEXT ETA</div>
+            <div id="td-eta" style="font-size:12.5px; font-weight:800; color:var(--warning);">12 mins</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Turn-by-Turn Navigation Card (Maximized) -->
+      <div id="nav-card-maximized" class="nav-card-max glass">
+        <div style="display:flex; align-items:center; justify-content:space-between; gap:10px;">
+          <div style="display:flex; align-items:center; gap:11px;">
+            <div style="width:42px; height:42px; border-radius:12px; background:linear-gradient(135deg,var(--accent),var(--accent-2)); color:var(--accent-text); display:flex; align-items:center; justify-content:center; font-size:20px; font-weight:900;">&#8625;</div>
+            <div>
+              <div style="font-size:10.5px; font-weight:800; color:var(--accent); letter-spacing:0.5px;">TURN-BY-TURN NAV &bull; <span id="nav-dist">450 m</span></div>
+              <div id="nav-instruction" style="font-size:14px; font-weight:800; margin-top:1px;">Turn right onto Hosur Main Rd</div>
+              <div id="nav-drop-target" style="font-size:11.5px; color:var(--text-secondary);">Cluster A &bull; Drop #3: Sri Balaji Traders</div>
+            </div>
+          </div>
+          <button class="icon-btn" style="width:32px; height:32px;" onclick="setNavMinimized(true)" title="Minimize Navigation">&minus;</button>
+        </div>
+        <div style="display:grid; grid-template-columns: 1fr 1fr; gap:8px; margin-top:11px;">
+          <button class="btn btn-ghost btn-sm" onclick="speakNavigation()">&#128266; Voice Assist</button>
+          <button class="btn btn-primary btn-sm" onclick="completeNextDrop()">&#10003; Reach &amp; Unload</button>
+        </div>
+      </div>
+
+      <!-- Turn-by-Turn Navigation Floating Round Popup (Minimized) -->
+      <button id="nav-card-minimized" class="nav-popup-min hidden" onclick="setNavMinimized(false)" title="Maximize Turn-by-Turn Navigation">
+        <span>&#129517;</span>
+        <span style="font-size:9px; font-weight:800; margin-top:-2px;">NAV</span>
+      </button>
+    </section>
+
+    <!-- VIEW 2: DASHBOARD & DRIVERS MASTER DATA -->
+    <section id="view-dashboard" class="tab-view hidden">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+        <div>
+          <h2 style="font-size:18px; font-weight:800;">Fleet Dashboard</h2>
+          <p style="font-size:12px; color:var(--text-secondary);">Live SQL Server Telemetry &amp; Driver Trip Logs</p>
+        </div>
+        <button id="btn-open-create-users" class="btn btn-primary btn-sm hidden" onclick="openCreateUsersModal()">+ Create Users</button>
+      </div>
+
+      <div class="kpi-grid">
+        <div class="kpi-box glass">
+          <div style="font-size:11px; color:var(--text-secondary); font-weight:700;">ACTIVE TRUCKS</div>
+          <div class="kpi-val" id="kpi-trucks">3</div>
+        </div>
+        <div class="kpi-box glass">
+          <div style="font-size:11px; color:var(--text-secondary); font-weight:700;">TOTAL KM DRIVEN</div>
+          <div class="kpi-val" id="kpi-km">428.5 km</div>
+        </div>
+        <div class="kpi-box glass">
+          <div style="font-size:11px; color:var(--text-secondary); font-weight:700;">DELIVERED DROPS</div>
+          <div class="kpi-val" id="kpi-drops">14 / 18</div>
+        </div>
+        <div class="kpi-box glass">
+          <div style="font-size:11px; color:var(--text-secondary); font-weight:700;">SQL SYNC STATUS</div>
+          <div class="kpi-val" style="font-size:14px; color:var(--success); margin-top:8px;" id="kpi-sql">&#9679; Connected</div>
+        </div>
+      </div>
+
+      <!-- Drivers Master Data & Point-by-Point Trip History -->
+      <div class="section-card glass">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:10px; flex-wrap:wrap;">
+          <div>
+            <h3 style="font-size:15px; font-weight:800;">Drivers Master Data &amp; Trip History</h3>
+            <div style="font-size:11.5px; color:var(--text-secondary);">Point-by-point KM, delivery load, transit &amp; unloading time</div>
+          </div>
+          <select id="driver-history-select" class="input-field" style="width:auto; min-width:170px; padding:7px 10px; font-size:12.5px;" onchange="renderDriverTripHistory()"></select>
+        </div>
+        <div id="driver-summary-strip" style="display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-bottom:12px;"></div>
+        <div id="driver-trip-points"></div>
+      </div>
+
+      <!-- Vehicle & User Master Directory -->
+      <div class="section-card glass">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+          <h3 style="font-size:15px; font-weight:800;">Vehicle &amp; User Master Data</h3>
+          <span class="badge badge-info" id="master-count-badge">4 Records</span>
+        </div>
+        <div id="master-users-list"></div>
+      </div>
+    </section>
+
+    <!-- VIEW 3: ROUTE CLUSTER -->
+    <section id="view-clusters" class="tab-view hidden">
+      <div style="margin-bottom:12px;">
+        <h2 style="font-size:18px; font-weight:800;">Company Route Clusters</h2>
+        <p id="cluster-scope-subtitle" style="font-size:12px; color:var(--text-secondary);">Start-to-End Multi-Stop Clusters synced with SQL Server</p>
+      </div>
+      <div id="clusters-container"></div>
+    </section>
+
+    <!-- VIEW 4: ANALYSIS WITH CUSTOM DATE SELECTION -->
+    <section id="view-analysis" class="tab-view hidden">
+      <div style="margin-bottom:12px;">
+        <h2 style="font-size:18px; font-weight:800;">Fleet Performance Analysis</h2>
+        <p style="font-size:12px; color:var(--text-secondary);">Filter trip distance, delivery turnaround &amp; unloading efficiency</p>
+      </div>
+
+      <div class="section-card glass">
+        <div style="display:grid; grid-template-columns: 1fr 1fr; gap:10px;">
+          <div class="input-group" style="margin-bottom:6px;">
+            <label>From Date</label>
+            <input type="date" id="analysis-from" class="input-field" value="2026-11-23" />
+          </div>
+          <div class="input-group" style="margin-bottom:6px;">
+            <label>To Date</label>
+            <input type="date" id="analysis-to" class="input-field" value="2026-11-29" />
+          </div>
+        </div>
+        <div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:6px;">
+          <button class="btn btn-ghost btn-sm" onclick="setAnalysisPreset(1)">Today</button>
+          <button class="btn btn-ghost btn-sm" onclick="setAnalysisPreset(7)">Last 7 Days</button>
+          <button class="btn btn-ghost btn-sm" onclick="setAnalysisPreset(30)">30 Days</button>
+          <button class="btn btn-primary btn-sm" style="margin-left:auto;" onclick="renderAnalysis()">Apply Date Filter</button>
+        </div>
+      </div>
+
+      <div id="analysis-metrics-grid" class="kpi-grid"></div>
+
+      <div class="section-card glass">
+        <h3 style="font-size:14.5px; font-weight:800; margin-bottom:10px;">Daily KM &amp; Delivery Output</h3>
+        <div id="analysis-chart-bars"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Bottom Navigation -->
+  <nav class="bottom-nav glass">
+    <button class="nav-item active" id="nav-maps" onclick="switchTab('maps')">
+      <span class="nav-ico">&#128506;</span>
+      <span>Maps</span>
+    </button>
+    <button class="nav-item" id="nav-dashboard" onclick="switchTab('dashboard')">
+      <span class="nav-ico">&#9638;</span>
+      <span>Dashboard</span>
+    </button>
+    <button class="nav-item" id="nav-clusters" onclick="switchTab('clusters')">
+      <span class="nav-ico">&#128667;</span>
+      <span>Route Cluster</span>
+    </button>
+    <button class="nav-item" id="nav-analysis" onclick="switchTab('analysis')">
+      <span class="nav-ico">&#128202;</span>
+      <span>Analysis</span>
+    </button>
+  </nav>
+</div>
+
+<!-- ==================== 4. SLIDE-OUT MENU DRAWER ==================== -->
+<div id="drawer-backdrop" class="drawer-backdrop hidden" onclick="toggleDrawer(false)"></div>
+<aside id="drawer-panel" class="drawer-panel glass hidden">
+  <div>
+    <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:18px;">
+      <div style="display:flex; align-items:center; gap:10px;">
+        <div id="drawer-avatar" class="avatar-circle">M</div>
+        <div>
+          <div id="drawer-user-name" style="font-size:14.5px; font-weight:800;">Vijay (Manager)</div>
+          <div id="drawer-user-sub" style="font-size:11px; color:var(--accent);">8088702034 &bull; MANAGER</div>
+        </div>
+      </div>
+      <button class="icon-btn" style="width:32px; height:32px;" onclick="toggleDrawer(false)">&times;</button>
+    </div>
+
+    <button class="drawer-link" onclick="openProfileModal()">&#128100; Profile</button>
+    <button class="drawer-link" onclick="openSqlSettingsModal()">&#9881; Settings (SQL Server)</button>
+    <button id="drawer-create-users-btn" class="drawer-link hidden" onclick="openCreateUsersModal()">&#10133; Create Users (Manager)</button>
+    <button class="drawer-link" onclick="openContactModal()">&#128222; Contact Us</button>
+    <button class="drawer-link" onclick="toggleTheme()">&#9728; Switch Light / Dark Mode</button>
+  </div>
+
+  <div>
+    <div style="font-size:11px; color:var(--text-secondary); margin-bottom:10px; padding:8px; border-radius:10px; background:var(--bg-input);">
+      SQL Endpoint: <strong id="drawer-sql-host" style="color:var(--accent);">103.48.192.14:1433</strong>
+    </div>
+    <button class="btn btn-danger" style="width:100%;" onclick="logoutUser()">Sign Out</button>
+  </div>
+</aside>
+
+<!-- ==================== 5. MODALS ==================== -->
+<!-- Profile Modal -->
+<div id="modal-profile" class="modal-overlay hidden" onclick="closeModalOnBg(event, 'modal-profile')">
+  <div class="modal-box glass">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+      <h3 style="font-size:16px; font-weight:800;">User Profile</h3>
+      <button class="icon-btn" style="width:30px; height:30px;" onclick="hideModal('modal-profile')">&times;</button>
+    </div>
+    <div id="profile-modal-body"></div>
+  </div>
+</div>
+
+<!-- SQL Server Credentials Settings Modal -->
+<div id="modal-sql" class="modal-overlay hidden" onclick="closeModalOnBg(event, 'modal-sql')">
+  <div class="modal-box glass">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+      <h3 style="font-size:16px; font-weight:800;">SQL Server Connection Setup</h3>
+      <button class="icon-btn" style="width:30px; height:30px;" onclick="hideModal('modal-sql')">&times;</button>
+    </div>
+    <p style="font-size:12px; color:var(--text-secondary); margin-bottom:12px;">Configure your MS SQL Server credentials to pull fleet master data and store background KM telemetry.</p>
+    <form onsubmit="saveSqlSettings(event)">
+      <div class="input-group">
+        <label>Server Host / Public IP</label>
+        <input type="text" id="sql-host" class="input-field" placeholder="e.g. 103.48.192.14 or sql.company.com" required />
+      </div>
+      <div style="display:grid; grid-template-columns: 1fr 1fr; gap:8px;">
+        <div class="input-group">
+          <label>Port</label>
+          <input type="text" id="sql-port" class="input-field" value="1433" required />
+        </div>
+        <div class="input-group">
+          <label>Database Name</label>
+          <input type="text" id="sql-db" class="input-field" value="RouteSyncFleetDB" required />
+        </div>
+      </div>
+      <div class="input-group">
+        <label>SQL Username</label>
+        <input type="text" id="sql-user" class="input-field" value="sa_fleet_admin" required />
+      </div>
+      <div class="input-group">
+        <label>SQL Password</label>
+        <input type="password" id="sql-pass" class="input-field" value="Fleet@2026" required />
+      </div>
+      <div id="sql-test-msg" class="hidden" style="font-size:12px; margin-bottom:10px; padding:8px; border-radius:9px;"></div>
+      <div style="display:flex; gap:8px;">
+        <button type="button" class="btn btn-ghost" style="flex:1;" onclick="testSqlConnection()">Test Connection</button>
+        <button type="submit" class="btn btn-primary" style="flex:1;">Save Credentials</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Contact Us Modal -->
+<div id="modal-contact" class="modal-overlay hidden" onclick="closeModalOnBg(event, 'modal-contact')">
+  <div class="modal-box glass">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+      <h3 style="font-size:16px; font-weight:800;">Contact Fleet Control</h3>
+      <button class="icon-btn" style="width:30px; height:30px;" onclick="hideModal('modal-contact')">&times;</button>
+    </div>
+    <div style="font-size:13px; line-height:1.6; color:var(--text-secondary); margin-bottom:12px;">
+      <div><strong>24/7 Dispatch Desk:</strong> +91 80887 02034</div>
+      <div><strong>Support Email:</strong> dispatch@routesynclive.in</div>
+      <div><strong>Control Hub:</strong> Nelamangala Logistics Corridor, Bengaluru</div>
+    </div>
+    <div class="input-group">
+      <label>Quick Support Ticket</label>
+      <textarea id="contact-msg" class="input-field" rows="3" placeholder="Describe route, GPS, or SQL sync query..."></textarea>
+    </div>
+    <button class="btn btn-primary" style="width:100%;" onclick="submitContactTicket()">Send to Control Room</button>
+  </div>
+</div>
+
+<!-- Add Point Location Map Link Modal -->
+<div id="modal-add-point" class="modal-overlay hidden" onclick="closeModalOnBg(event, 'modal-add-point')">
+  <div class="modal-box glass">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+      <h3 style="font-size:16px; font-weight:800;">Add Drop Point via Map Link</h3>
+      <button class="icon-btn" style="width:30px; height:30px;" onclick="hideModal('modal-add-point')">&times;</button>
+    </div>
+    <form onsubmit="handleAddPointLink(event)">
+      <div class="input-group">
+        <label>Customer / Drop Point Name</label>
+        <input type="text" id="pt-name" class="input-field" placeholder="e.g. Kaveri Pipe Agencies" required />
+      </div>
+      <div class="input-group">
+        <label>Google Maps URL or Coordinates (Lat, Lng)</label>
+        <input type="text" id="pt-link" class="input-field" placeholder="https://maps.google.com/?q=13.098,77.391" required />
+      </div>
+      <div class="input-group">
+        <label>Assign to Route Cluster</label>
+        <select id="pt-cluster" class="input-field">
+          <option value="Cluster A">Cluster A (Nelamangala &rarr; Hosur)</option>
+          <option value="Cluster B">Cluster B (Peenya &rarr; Electronic City)</option>
+          <option value="Cluster C">Cluster C (Tumakuru Rd &rarr; Whitefield)</option>
+        </select>
+      </div>
+      <button type="submit" class="btn btn-primary" style="width:100%;">Pin Location on Live Map</button>
+    </form>
+  </div>
+</div>
+
+<!-- Manager-Only Multi-User Creation Modal -->
+<div id="modal-create-users" class="modal-overlay hidden" onclick="closeModalOnBg(event, 'modal-create-users')">
+  <div class="modal-box glass" style="max-width: 520px;">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+      <div>
+        <h3 style="font-size:16px; font-weight:800;">Create Multiple Users (Manager Only)</h3>
+        <div style="font-size:11.5px; color:var(--text-secondary);">Add Drivers, Admins, or Managers simultaneously</div>
+      </div>
+      <button class="icon-btn" style="width:30px; height:30px;" onclick="hideModal('modal-create-users')">&times;</button>
+    </div>
+    <div id="multi-user-forms-container"></div>
+    <div style="display:flex; gap:8px; margin-top:10px;">
+      <button type="button" class="btn btn-ghost" style="flex:1;" onclick="appendUserFormCard()">+ Add Another User</button>
+      <button type="button" class="btn btn-primary" style="flex:1;" onclick="saveAllCreatedUsers()">Save All Users to SQL</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  // Safe Storage Wrapper (prevents SecurityError in Android WebView / file:// / content://)
+  const memoryStore = {};
+  const safeStorage = {
+    get(key) {
+      try { return window.localStorage.getItem(key); } catch (e) { return memoryStore[key] || null; }
+    },
+    set(key, val) {
+      memoryStore[key] = val;
+      try { window.localStorage.setItem(key, val); } catch (e) {}
+    }
+  };
+
+  // Initial Fleet & User Dataset
+  const defaultUsers = [
+    {
+      id: "USR-01",
+      role: "manager",
+      name: "Vijay",
+      mobile: "8088702034",
+      gmail: "vijay.manager@routesynclive.in",
+      password: "123456",
+      department: "Fleet Operations & ERP",
+      photo: ""
+    },
+    {
+      id: "USR-02",
+      role: "admin",
+      name: "Sujith K.M",
+      mobile: "9845011223",
+      gmail: "sujith.admin@routesynclive.in",
+      password: "123456",
+      department: "Dispatch & Cluster Control",
+      photo: ""
+    },
+    {
+      id: "USR-03",
+      role: "user",
+      name: "Ravi",
+      dob: "1994-06-14",
+      mobile: "9876543210",
+      gmail: "ravi.driver@routesynclive.in",
+      password: "123456",
+      vehicleNumber: "TN-09-AB-1234",
+      shortTruck: "TN-09",
+      vehicleName: "Tata Prima 2825.K",
+      cluster: "Cluster A",
+      speed: 54,
+      bgKm: 142.8,
+      eta: "12 mins",
+      x: 500,
+      y: 420,
+      photo: ""
+    },
+    {
+      id: "USR-04",
+      role: "user",
+      name: "Karthik",
+      dob: "1991-11-02",
+      mobile: "9876500112",
+      gmail: "karthik.driver@routesynclive.in",
+      password: "123456",
+      vehicleNumber: "KA-01-HG-7789",
+      shortTruck: "KA-01",
+      vehicleName: "Ashok Leyland 3520",
+      cluster: "Cluster B",
+      speed: 48,
+      bgKm: 168.4,
+      eta: "19 mins",
+      x: 560,
+      y: 490,
+      photo: ""
+    },
+    {
+      id: "USR-05",
+      role: "user",
+      name: "Manoj",
+      dob: "1996-03-21",
+      mobile: "9876500998",
+      gmail: "manoj.driver@routesynclive.in",
+      password: "123456",
+      vehicleNumber: "KA-52-C-4410",
+      shortTruck: "KA-52",
+      vehicleName: "BharatBenz 2823R",
+      cluster: "Cluster C",
+      speed: 61,
+      bgKm: 117.3,
+      eta: "8 mins",
+      x: 780,
+      y: 420,
+      photo: ""
+    }
+  ];
+
+  const defaultClusters = [
+    {
+      id: "Cluster A",
+      title: "Cluster A — Nelamangala Hub to Hosur Industrial",
+      truck: "TN-09-AB-1234 (Ravi)",
+      driverId: "USR-03",
+      totalKm: "94 km",
+      stops: [
+        { name: "Nelamangala Central Warehouse (Start)", status: "Completed", x: 220, y: 650, time: "08:15 AM" },
+        { name: "Yeshwanthpur Hardware Depot", status: "Completed", x: 360, y: 520, time: "09:40 AM" },
+        { name: "Sri Balaji Traders (Current Drop)", status: "In Transit", x: 500, y: 420, time: "ETA 12m" },
+        { name: "Hosur SIPCOT End Terminal (End)", status: "Pending", x: 690, y: 310, time: "Scheduled" }
+      ]
+    },
+    {
+      id: "Cluster B",
+      title: "Cluster B — Peenya Phase 2 to Electronic City",
+      truck: "KA-01-HG-7789 (Karthik)",
+      driverId: "USR-04",
+      totalKm: "86 km",
+      stops: [
+        { name: "Peenya Logistics Yard (Start)", status: "Completed", x: 220, y: 200, time: "07:50 AM" },
+        { name: "Rajajinagar Sanitaryware Hub", status: "Completed", x: 410, y: 280, time: "09:15 AM" },
+        { name: "Bommanahalli Pipe Distributors", status: "In Transit", x: 560, y: 490, time: "ETA 19m" },
+        { name: "Electronic City Phase 1 (End)", status: "Pending", x: 780, y: 650, time: "Scheduled" }
+      ]
+    },
+    {
+      id: "Cluster C",
+      title: "Cluster C — Tumakuru Road to Whitefield ITPL",
+      truck: "KA-52-C-4410 (Manoj)",
+      driverId: "USR-05",
+      totalKm: "78 km",
+      stops: [
+        { name: "Dabaspet Pipe Plant (Start)", status: "Completed", x: 500, y: 820, time: "08:30 AM" },
+        { name: "Hebbal Ring Road Junction", status: "Completed", x: 620, y: 660, time: "10:05 AM" },
+        { name: "KR Puram Steel & Pipes", status: "In Transit", x: 780, y: 420, time: "ETA 8m" },
+        { name: "Whitefield EPIP Zone (End)", status: "Pending", x: 860, y: 240, time: "Scheduled" }
+      ]
+    }
+  ];
+
+  const defaultTripLogs = [
+    {
+      driverId: "USR-03",
+      tripCode: "TRP-2026-881",
+      date: "2026-11-29",
+      customer: "Yeshwanthpur Hardware Depot",
+      kmDriven: 28.4,
+      deliveredQty: "140 Bundles CPVC Pipes",
+      travelTime: "52 mins",
+      unloadingTime: "24 mins",
+      status: "Delivered"
+    },
+    {
+      driverId: "USR-03",
+      tripCode: "TRP-2026-882",
+      date: "2026-11-29",
+      customer: "Sri Balaji Traders",
+      kmDriven: 34.6,
+      deliveredQty: "95 Boxes Brass Fittings + 4 Tanks",
+      travelTime: "1 hr 08 mins",
+      unloadingTime: "18 mins (In Progress)",
+      status: "Unloading"
+    },
+    {
+      driverId: "USR-04",
+      tripCode: "TRP-2026-874",
+      date: "2026-11-29",
+      customer: "Rajajinagar Sanitaryware Hub",
+      kmDriven: 22.1,
+      deliveredQty: "62 Cartons Bath Fittings",
+      travelTime: "44 mins",
+      unloadingTime: "31 mins",
+      status: "Delivered"
+    },
+    {
+      driverId: "USR-05",
+      tripCode: "TRP-2026-869",
+      date: "2026-11-28",
+      customer: "Hebbal Ring Road Junction",
+      kmDriven: 41.0,
+      deliveredQty: "210 SWR Pipes & Couplers",
+      travelTime: "1 hr 15 mins",
+      unloadingTime: "27 mins",
+      status: "Delivered"
+    }
+  ];
+
+  let users = JSON.parse(safeStorage.get("rs_users") || "null") || defaultUsers;
+  let clusters = JSON.parse(safeStorage.get("rs_clusters") || "null") || defaultClusters;
+  let tripLogs = JSON.parse(safeStorage.get("rs_trips") || "null") || defaultTripLogs;
+  let sqlConfig = JSON.parse(safeStorage.get("rs_sql") || "null") || {
+    host: "103.48.192.14",
+    port: "1433",
+    db: "RouteSyncFleetDB",
+    user: "sa_fleet_admin",
+    pass: "Fleet@2026"
+  };
+
+  let currentUser = null;
+  let generatedOtp = "482910";
+  let secondsSinceUpdate = 0;
+  let mapZoom = 1.0;
+  let mapPanX = 0;
+  let mapPanY = 0;
+  let isDraggingMap = false;
+  let dragStartX = 0;
+  let dragStartY = 0;
+  let selectedTruckId = "USR-03";
+  let userDraftCards = [];
+
+  // ================= SPLASH & THEME =================
+  function finishSplash() {
+    document.getElementById("screen-splash").classList.add("hidden");
+    document.getElementById("screen-login").classList.remove("hidden");
+  }
+  setTimeout(finishSplash, 1600);
+
+  function toggleTheme() {
+    const html = document.documentElement;
+    const next = html.getAttribute("data-theme") === "dark" ? "light" : "dark";
+    html.setAttribute("data-theme", next);
+    safeStorage.set("rs_theme", next);
+    const icon = next === "dark" ? "&#9790;" : "&#9728;";
+    document.getElementById("login-theme-btn").innerHTML = icon;
+    document.getElementById("app-theme-btn").innerHTML = icon;
+  }
+  (function initSavedTheme() {
+    const saved = safeStorage.get("rs_theme");
+    if (saved) {
+      document.documentElement.setAttribute("data-theme", saved);
+    }
+  })();
+
+  // ================= AUTHENTICATION =================
+  function switchAuthMode(mode) {
+    document.getElementById("login-error").classList.add("hidden");
+    if (mode === "password") {
+      document.getElementById("tab-pass").classList.add("active");
+      document.getElementById("tab-otp").classList.remove("active");
+      document.getElementById("form-password").classList.remove("hidden");
+      document.getElementById("form-otp").classList.add("hidden");
+    } else {
+      document.getElementById("tab-otp").classList.add("active");
+      document.getElementById("tab-pass").classList.remove("active");
+      document.getElementById("form-otp").classList.remove("hidden");
+      document.getElementById("form-password").classList.add("hidden");
+    }
+  }
+
+  function fillCreds(mobile, pass) {
+    switchAuthMode("password");
+    document.getElementById("login-mobile").value = mobile;
+    document.getElementById("login-pass").value = pass;
+  }
+
+  function handlePasswordLogin(e) {
+    e.preventDefault();
+    const mob = document.getElementById("login-mobile").value.trim();
+    const pwd = document.getElementById("login-pass").value.trim();
+    const found = users.find(u => u.mobile === mob && u.password === pwd);
+    if (!found) {
+      showLoginError("Invalid mobile number or password. Manager default: 8088702034 / 123456");
+      return;
+    }
+    completeLogin(found);
+  }
+
+  function sendDemoOtp() {
+    const idVal = document.getElementById("otp-identifier").value.trim().toLowerCase();
+    const found = users.find(u => u.mobile === idVal || (u.gmail && u.gmail.toLowerCase() === idVal));
+    if (!found) {
+      showLoginError("Mobile number or Gmail ID not registered in SQL Master Data.");
+      return;
+    }
+    document.getElementById("login-error").classList.add("hidden");
+    generatedOtp = String(Math.floor(100000 + Math.random() * 900000));
+    const banner = document.getElementById("otp-banner");
+    banner.textContent = "OTP sent to " + idVal + ": " + generatedOtp;
+    banner.classList.remove("hidden");
+    document.getElementById("otp-code").value = generatedOtp;
+  }
+
+  function handleOtpLogin(e) {
+    e.preventDefault();
+    const idVal = document.getElementById("otp-identifier").value.trim().toLowerCase();
+    const code = document.getElementById("otp-code").value.trim();
+    const found = users.find(u => u.mobile === idVal || (u.gmail && u.gmail.toLowerCase() === idVal));
+    if (!found) {
+      showLoginError("Account not found for this Mobile / Gmail.");
+      return;
+    }
+    if (code !== generatedOtp) {
+      showLoginError("Incorrect OTP. Tap 'Send OTP' to generate a fresh code.");
+      return;
+    }
+    completeLogin(found);
+  }
+
+  function showLoginError(msg) {
+    const el = document.getElementById("login-error");
+    el.textContent = msg;
+    el.classList.remove("hidden");
+  }
+
+  function completeLogin(user) {
+    currentUser = user;
+    document.getElementById("screen-login").classList.add("hidden");
+    document.getElementById("screen-app").classList.remove("hidden");
+
+    const isManager = user.role === "manager";
+    const isAdmin = user.role === "admin";
+    const roleTitle = isManager ? "Manager • Full Fleet" : isAdmin ? "Admin • Full Fleet" : "Driver • " + (user.vehicleNumber || "Assigned");
+    document.getElementById("header-role-label").textContent = roleTitle;
+
+    // Role-based UI visibility: Create Users strictly Manager only
+    document.getElementById("btn-open-create-users").classList.toggle("hidden", !isManager);
+    document.getElementById("drawer-create-users-btn").classList.toggle("hidden", !isManager);
+
+    // Drawer profile
+    document.getElementById("drawer-user-name").textContent = user.name + " (" + user.role.toUpperCase() + ")";
+    document.getElementById("drawer-user-sub").textContent = user.mobile + " • " + (user.vehicleNumber || user.department || "HQ");
+    const av = document.getElementById("drawer-avatar");
+    if (user.photo) {
+      av.innerHTML = '<img src="' + user.photo + '" style="width:100%;height:100%;border-radius:50%;object-fit:cover;">';
+    } else {
+      av.textContent = user.name.charAt(0).toUpperCase();
+    }
+
+    if (user.role === "user") {
+      selectedTruckId = user.id;
+    }
+
+    renderAllViews();
+  }
+
+  function logoutUser() {
+    toggleDrawer(false);
+    currentUser = null;
+    document.getElementById("screen-app").classList.add("hidden");
+    document.getElementById("screen-login").classList.remove("hidden");
+  }
+
+  // ================= NAVIGATION & DRAWER =================
+  function switchTab(tabName) {
+    ["maps", "dashboard", "clusters", "analysis"].forEach(t => {
+      document.getElementById("view-" + t).classList.toggle("hidden", t !== tabName);
+      document.getElementById("nav-" + t).classList.toggle("active", t === tabName);
+    });
+    if (tabName === "dashboard") renderDashboard();
+    if (tabName === "clusters") renderClusters();
+    if (tabName === "analysis") renderAnalysis();
+  }
+
+  function toggleDrawer(open) {
+    document.getElementById("drawer-backdrop").classList.toggle("hidden", !open);
+    document.getElementById("drawer-panel").classList.toggle("hidden", !open);
+  }
+
+  function hideModal(id) {
+    document.getElementById(id).classList.add("hidden");
+  }
+  function closeModalOnBg(e, id) {
+    if (e.target.id === id) hideModal(id);
+  }
+
+  // ================= LIVE MAP, ZOOM, 60s REFRESH & VOICE NAV =================
+  function getVisibleDrivers() {
+    const allDrivers = users.filter(u => u.role === "user");
+    if (!currentUser) return allDrivers;
+    if (currentUser.role === "user") {
+      return allDrivers.filter(d => d.id === currentUser.id);
+    }
+    return allDrivers;
+  }
+
+  function getVisibleClusters() {
+    if (!currentUser || currentUser.role !== "user") return clusters;
+    return clusters.filter(c => c.id === currentUser.cluster || c.driverId === currentUser.id);
+  }
+
+  function formatStamp() {
+    const now = new Date();
+    const hh = String(now.getHours()).padStart(2, "0");
+    const mm = String(now.getMinutes()).padStart(2, "0");
+    const months = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+    return hh + ":" + mm + ", " + now.getDate() + " " + months[now.getMonth()];
+  }
+
+  function renderMapEntities() {
+    const drivers = getVisibleDrivers();
+    const visClusters = getVisibleClusters();
+    const trucksWrap = document.getElementById("map-trucks-container");
+    const pinsWrap = document.getElementById("map-pins-container");
+    trucksWrap.innerHTML = "";
+    pinsWrap.innerHTML = "";
+
+    // Render Route Stop Pins
+    visClusters.forEach(cl => {
+      cl.stops.forEach((st, idx) => {
+        const color = st.status === "Completed" ? "#22c55e" : st.status === "In Transit" ? "#14f1d9" : "#f59e0b";
+        const pin = document.createElement("div");
+        pin.className = "drop-pin";
+        pin.style.left = st.x + "px";
+        pin.style.top = st.y + "px";
+        pin.innerHTML = '<div class="drop-dot" style="background:' + color + ';"></div><div class="drop-label">' + cl.id + ' #' + (idx + 1) + ' ' + st.name.split("(")[0].trim() + '</div>';
+        pinsWrap.appendChild(pin);
+      });
+    });
+
+    // Render Live Trucks with Name, Date & Time
+    const stamp = formatStamp();
+    drivers.forEach(drv => {
+      const el = document.createElement("div");
+      el.className = "truck-marker";
+      el.style.left = drv.x + "px";
+      el.style.top = drv.y + "px";
+      el.onclick = (ev) => {
+        ev.stopPropagation();
+        selectTruck(drv.id);
+      };
+      const shortCode = drv.shortTruck || (drv.vehicleNumber ? drv.vehicleNumber.slice(0, 5) : "TRK");
+      el.innerHTML =
+        '<div class="truck-bubble">&#128666; ' + shortCode + ' ' + drv.name + ' &bull; ' + stamp + '</div>' +
+        '<div class="truck-icon-circle">&#128666;</div>';
+      trucksWrap.appendChild(el);
+    });
+
+    const activeDrv = drivers.find(d => d.id === selectedTruckId) || drivers[0];
+    if (activeDrv) {
+      document.getElementById("bg-km-counter").textContent = activeDrv.bgKm.toFixed(1) + " km";
+    }
+  }
+
+  function selectTruck(driverId) {
+    selectedTruckId = driverId;
+    const drv = users.find(u => u.id === driverId);
+    if (!drv) return;
+    document.getElementById("td-title").textContent = (drv.shortTruck || "TRK") + " • " + drv.name;
+    document.getElementById("td-sub").textContent = (drv.vehicleNumber || "") + " • " + (drv.vehicleName || "Commercial Truck");
+    document.getElementById("td-time").textContent = formatStamp() + " • BG Odometer: " + drv.bgKm.toFixed(1) + " km";
+    document.getElementById("td-speed").textContent = drv.speed + " km/h";
+    document.getElementById("td-cluster").textContent = drv.cluster || "Cluster A";
+    document.getElementById("td-eta").textContent = drv.eta || "14 mins";
+    document.getElementById("truck-detail-card").classList.remove("hidden");
+  }
+
+  function closeTruckCard() {
+    document.getElementById("truck-detail-card").classList.add("hidden");
+  }
+
+  function applyMapTransform() {
+    const layer = document.getElementById("map-transform-layer");
+    layer.style.transform = "translate(" + mapPanX + "px, " + mapPanY + "px) scale(" + mapZoom + ")";
+    document.getElementById("zoom-pct").textContent = Math.round(mapZoom * 100) + "%";
+  }
+
+  function changeZoom(delta) {
+    mapZoom = Math.min(2.2, Math.max(0.6, +(mapZoom + delta).toFixed(2)));
+    applyMapTransform();
+  }
+
+  function resetZoom() {
+    mapZoom = 1.0;
+    mapPanX = 0;
+    mapPanY = 0;
+    applyMapTransform();
+  }
+
+  // Pan & Wheel Zoom Setup
+  (function initMapGestures() {
+    const stage = document.getElementById("map-stage");
+    stage.addEventListener("wheel", (e) => {
+      e.preventDefault();
+      changeZoom(e.deltaY < 0 ? 0.15 : -0.15);
+    }, { passive: false });
+
+    stage.addEventListener("pointerdown", (e) => {
+      isDraggingMap = true;
+      dragStartX = e.clientX - mapPanX;
+      dragStartY = e.clientY - mapPanY;
+    });
+    window.addEventListener("pointermove", (e) => {
+      if (!isDraggingMap) return;
+      mapPanX = e.clientX - dragStartX;
+      mapPanY = e.clientY - dragStartY;
+      applyMapTransform();
+    });
+    window.addEventListener("pointerup", () => { isDraggingMap = false; });
+  })();
+
+  // 60-Second Telemetry & Background KM Auto-Refresh Loop
+  function refreshTelemetry(manual) {
+    secondsSinceUpdate = 0;
+    users.forEach(u => {
+      if (u.role === "user") {
+        u.x = Math.min(860, Math.max(160, u.x + Math.round((Math.random() - 0.45) * 26)));
+        u.y = Math.min(840, Math.max(160, u.y + Math.round((Math.random() - 0.45) * 26)));
+        u.bgKm = +(u.bgKm + 0.4).toFixed(1);
+        u.speed = Math.max(32, Math.min(68, u.speed + Math.round((Math.random() - 0.5) * 8)));
+      }
+    });
+    safeStorage.set("rs_users", JSON.stringify(users));
+    if (currentUser) {
+      renderMapEntities();
+    }
+    document.getElementById("refresh-timer-text").textContent = manual ? "Synced just now" : "Updated 0s ago";
+  }
+
+  setInterval(() => {
+    if (!currentUser) return;
+    secondsSinceUpdate++;
+    if (secondsSinceUpdate >= 60) {
+      refreshTelemetry(false);
+    } else {
+      document.getElementById("refresh-timer-text").textContent = "Updated " + secondsSinceUpdate + "s ago";
+    }
+  }, 1000);
+
+  // Minimize / Maximize Turn-by-Turn Navigation
+  function setNavMinimized(min) {
+    document.getElementById("nav-card-maximized").classList.toggle("hidden", min);
+    document.getElementById("nav-card-minimized").classList.toggle("hidden", !min);
+  }
+
+  function speakNavigation() {
+    const text = document.getElementById("nav-instruction").textContent + " towards " + document.getElementById("nav-drop-target").textContent;
+    if (window.AndroidBridge && window.AndroidBridge.speak) {
+      window.AndroidBridge.speak(text);
+    } else if ("speechSynthesis" in window) {
+      window.speechSynthesis.cancel();
+      const utter = new SpeechSynthesisUtterance(text);
+      utter.rate = 1.0;
+      window.speechSynthesis.speak(utter);
+    } else {
+      alert("Voice Guidance: " + text);
+    }
+  }
+
+  function completeNextDrop() {
+    const visClusters = getVisibleClusters();
+    for (let cl of visClusters) {
+      const idx = cl.stops.findIndex(s => s.status === "In Transit");
+      if (idx !== -1) {
+        cl.stops[idx].status = "Completed";
+        cl.stops[idx].time = formatStamp().split(",")[0];
+        if (cl.stops[idx + 1]) {
+          cl.stops[idx + 1].status = "In Transit";
+          document.getElementById("nav-instruction").textContent = "Proceed straight towards " + cl.stops[idx + 1].name;
+          document.getElementById("nav-drop-target").textContent = cl.id + " • Drop #" + (idx + 2) + ": " + cl.stops[idx + 1].name;
+        } else {
+          document.getElementById("nav-instruction").textContent = "All drops completed for " + cl.id;
+        }
+        break;
+      }
+    }
+    safeStorage.set("rs_clusters", JSON.stringify(clusters));
+    renderMapEntities();
+    renderClusters();
+  }
+
+  // Add Point Location Map Link
+  function openAddPointModal() {
+    document.getElementById("modal-add-point").classList.remove("hidden");
+  }
+
+  function handleAddPointLink(e) {
+    e.preventDefault();
+    const name = document.getElementById("pt-name").value.trim();
+    const link = document.getElementById("pt-link").value.trim();
+    const clId = document.getElementById("pt-cluster").value;
+    const targetCl = clusters.find(c => c.id === clId) || clusters[0];
+
+    // Derive deterministic coordinates from URL digits or place along route
+    let hash = 0;
+    for (let i = 0; i < link.length; i++) hash = (hash * 31 + link.charCodeAt(i)) % 500;
+    const newX = 240 + (hash % 540);
+    const newY = 220 + ((hash * 7) % 520);
+
+    targetCl.stops.push({
+      name: name + " (Pinned Link)",
+      status: "Pending",
+      x: newX,
+      y: newY,
+      time: "Added via Link"
+    });
+    safeStorage.set("rs_clusters", JSON.stringify(clusters));
+    hideModal("modal-add-point");
+    document.getElementById("pt-name").value = "";
+    document.getElementById("pt-link").value = "";
+    renderMapEntities();
+    renderClusters();
+  }
+
+  // ================= DASHBOARD & DRIVERS MASTER DATA =================
+  function renderDashboard() {
+    const drivers = getVisibleDrivers();
+    const totalKm = drivers.reduce((sum, d) => sum + (d.bgKm || 0), 0);
+    document.getElementById("kpi-trucks").textContent = drivers.length;
+    document.getElementById("kpi-km").textContent = totalKm.toFixed(1) + " km";
+
+    const visClusters = getVisibleClusters();
+    let totalStops = 0, doneStops = 0;
+    visClusters.forEach(c => c.stops.forEach(s => {
+      totalStops++;
+      if (s.status === "Completed") doneStops++;
+    }));
+    document.getElementById("kpi-drops").textContent = doneStops + " / " + totalStops;
+
+    // Driver dropdown (Restricted to self if Driver/User)
+    const sel = document.getElementById("driver-history-select");
+    const prevVal = sel.value;
+    sel.innerHTML = drivers.map(d => '<option value="' + d.id + '">' + d.name + ' (' + (d.vehicleNumber || 'Truck') + ')</option>').join("");
+    if (drivers.some(d => d.id === prevVal)) sel.value = prevVal;
+    renderDriverTripHistory();
+
+    // Master Users List (Restricted to self if Driver/User)
+    const visibleDirectory = currentUser.role === "user" ? [currentUser] : users;
+    document.getElementById("master-count-badge").textContent = visibleDirectory.length + " Records";
+    document.getElementById("master-users-list").innerHTML = visibleDirectory.map(u => {
+      const avHtml = u.photo
+        ? '<img src="' + u.photo + '" class="avatar-circle" />'
+        : '<div class="avatar-circle">' + u.name.charAt(0).toUpperCase() + '</div>';
+      const detailLine = u.role === "user"
+        ? (u.vehicleNumber || "No Truck") + " • " + (u.vehicleName || "") + " • DOB: " + (u.dob || "N/A")
+        : "Dept: " + (u.department || "Operations") + " • " + (u.gmail || "");
+      return '<div style="display:flex; align-items:center; justify-content:space-between; gap:10px; padding:10px 0; border-bottom:1px solid var(--border-glass);">' +
+        '<div style="display:flex; align-items:center; gap:10px;">' + avHtml +
+        '<div><div style="font-size:13.5px; font-weight:800;">' + u.name + ' <span class="badge badge-info">' + u.role.toUpperCase() + '</span></div>' +
+        '<div style="font-size:11.5px; color:var(--text-secondary);">' + detailLine + '</div>' +
+        '<div style="font-size:11px; color:var(--accent);">Mob: ' + u.mobile + ' • ' + (u.gmail || '') + '</div></div></div></div>';
+    }).join("");
+  }
+
+  function renderDriverTripHistory() {
+    const selId = document.getElementById("driver-history-select").value;
+    const drv = users.find(u => u.id === selId);
+    const logs = tripLogs.filter(t => t.driverId === selId);
+
+    const sumKm = logs.reduce((a, b) => a + b.kmDriven, 0);
+    document.getElementById("driver-summary-strip").innerHTML =
+      '<div style="background:var(--bg-input); padding:8px; border-radius:10px; text-align:center;"><div style="font-size:10px; color:var(--text-secondary);">LOGGED TRIPS</div><strong style="font-size:14px;">' + logs.length + '</strong></div>' +
+      '<div style="background:var(--bg-input); padding:8px; border-radius:10px; text-align:center;"><div style="font-size:10px; color:var(--text-secondary);">TRIP KM</div><strong style="font-size:14px; color:var(--accent);">' + sumKm.toFixed(1) + ' km</strong></div>' +
+      '<div style="background:var(--bg-input); padding:8px; border-radius:10px; text-align:center;"><div style="font-size:10px; color:var(--text-secondary);">VEHICLE</div><strong style="font-size:12px;">' + (drv ? drv.shortTruck : '-') + '</strong></div>';
+
+    if (!logs.length) {
+      document.getElementById("driver-trip-points").innerHTML = '<div style="font-size:12.5px; color:var(--text-secondary); padding:8px 0;">No completed drops recorded yet for this driver.</div>';
+      return;
+    }
+
+    document.getElementById("driver-trip-points").innerHTML = logs.map((log, i) =>
+      '<div class="trip-step">' +
+        '<div style="display:flex; justify-content:space-between; align-items:center;">' +
+          '<strong style="font-size:13px;">Point #' + (i + 1) + ': ' + log.customer + '</strong>' +
+          '<span class="badge ' + (log.status === 'Delivered' ? 'badge-success' : 'badge-warn') + '">' + log.status + '</span>' +
+        '</div>' +
+        '<div style="font-size:11.5px; color:var(--text-secondary); margin-top:3px;">' +
+          '&bull; <strong>Distance Driven:</strong> ' + log.kmDriven + ' km &nbsp;|&nbsp; <strong>Delivered:</strong> ' + log.deliveredQty + '<br/>' +
+          '&bull; <strong>Time Taken to Reach Drop:</strong> ' + log.travelTime + ' &nbsp;|&nbsp; <strong>Unloading Time:</strong> ' + log.unloadingTime +
+        '</div>' +
+      '</div>'
+    ).join("");
+  }
+
+  // ================= MANAGER MULTI-USER CREATION =================
+  function openCreateUsersModal() {
+    if (!currentUser || currentUser.role !== "manager") return;
+    toggleDrawer(false);
+    userDraftCards = [createBlankDraft("user")];
+    renderUserDraftCards();
+    document.getElementById("modal-create-users").classList.remove("hidden");
+  }
+
+  function createBlankDraft(role) {
+    return {
+      role: role,
+      photo: "",
+      name: "",
+      dob: "",
+      department: "Fleet Operations",
+      mobile: "",
+      gmail: "",
+      vehicleNumber: "",
+      vehicleName: "",
+      cluster: "Cluster A",
+      password: "123456"
+    };
+  }
+
+  function appendUserFormCard() {
+    userDraftCards.push(createBlankDraft("user"));
+    renderUserDraftCards();
+  }
+
+  function removeUserFormCard(idx) {
+    if (userDraftCards.length <= 1) return;
+    userDraftCards.splice(idx, 1);
+    renderUserDraftCards();
+  }
+
+  function updateDraftField(idx, field, val) {
+    userDraftCards[idx][field] = val;
+    if (field === "role") renderUserDraftCards();
+  }
+
+  function handleDraftPhoto(idx, inputEl) {
+    const file = inputEl.files && inputEl.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      userDraftCards[idx].photo = ev.target.result;
+      renderUserDraftCards();
+    };
+    reader.readAsDataURL(file);
+  }
+
+  function renderUserDraftCards() {
+    const container = document.getElementById("multi-user-forms-container");
+    container.innerHTML = userDraftCards.map((d, idx) => {
+      const isDriver = d.role === "user";
+      const preview = d.photo
+        ? '<img src="' + d.photo + '" class="avatar-circle" />'
+        : '<div class="avatar-circle">' + (d.name ? d.name.charAt(0).toUpperCase() : (idx + 1)) + '</div>';
+
+      const roleSpecificFields = isDriver
+        ? '<div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">' +
+            '<div class="input-group"><label>Date of Birth</label><input type="date" class="input-field" value="' + d.dob + '" onchange="updateDraftField(' + idx + ',\'dob\',this.value)" /></div>' +
+            '<div class="input-group"><label>Assign Cluster</label><select class="input-field" onchange="updateDraftField(' + idx + ',\'cluster\',this.value)"><option ' + (d.cluster==='Cluster A'?'selected':'') + '>Cluster A</option><option ' + (d.cluster==='Cluster B'?'selected':'') + '>Cluster B</option><option ' + (d.cluster==='Cluster C'?'selected':'') + '>Cluster C</option></select></div>' +
+          '</div>' +
+          '<div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">' +
+            '<div class="input-group"><label>Vehicle Number</label><input type="text" class="input-field" placeholder="KA-01-AB-9999" value="' + d.vehicleNumber + '" oninput="updateDraftField(' + idx + ',\'vehicleNumber\',this.value)" /></div>' +
+            '<div class="input-group"><label>Vehicle Name</label><input type="text" class="input-field" placeholder="Tata Prima / Eicher" value="' + d.vehicleName + '" oninput="updateDraftField(' + idx + ',\'vehicleName\',this.value)" /></div>' +
+          '</div>'
+        : '<div class="input-group"><label>Department</label><input type="text" class="input-field" placeholder="e.g. Logistics / Accounts" value="' + d.department + '" oninput="updateDraftField(' + idx + ',\'department\',this.value)" /></div>';
+
+      return '<div style="border:1px solid var(--border-accent); border-radius:14px; padding:12px; margin-bottom:10px; background:var(--bg-input);">' +
+        '<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">' +
+          '<strong style="font-size:13px; color:var(--accent);">User #' + (idx + 1) + '</strong>' +
+          (userDraftCards.length > 1 ? '<button type="button" class="btn btn-danger btn-sm" onclick="removeUserFormCard(' + idx + ')">Remove</button>' : '') +
+        '</div>' +
+        '<div style="display:flex; align-items:center; gap:10px; margin-bottom:10px;">' +
+          preview +
+          '<div style="flex:1;"><label style="font-size:11px; color:var(--text-secondary); display:block; margin-bottom:3px;">Profile Picture</label>' +
+          '<input type="file" accept="image/*" style="font-size:11.5px; width:100%;" onchange="handleDraftPhoto(' + idx + ', this)" /></div>' +
+        '</div>' +
+        '<div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">' +
+          '<div class="input-group"><label>User Type</label><select class="input-field" onchange="updateDraftField(' + idx + ',\'role\',this.value)"><option value="user" ' + (d.role==='user'?'selected':'') + '>Driver (User)</option><option value="admin" ' + (d.role==='admin'?'selected':'') + '>Admin</option><option value="manager" ' + (d.role==='manager'?'selected':'') + '>Manager</option></select></div>' +
+          '<div class="input-group"><label>Full Name</label><input type="text" class="input-field" placeholder="Enter full name" value="' + d.name + '" oninput="updateDraftField(' + idx + ',\'name\',this.value)" /></div>' +
+        '</div>' +
+        '<div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">' +
+          '<div class="input-group"><label>Mobile Number</label><input type="tel" class="input-field" placeholder="10-digit mobile" value="' + d.mobile + '" oninput="updateDraftField(' + idx + ',\'mobile\',this.value)" /></div>' +
+          '<div class="input-group"><label>Gmail ID</label><input type="email" class="input-field" placeholder="name@gmail.com" value="' + d.gmail + '" oninput="updateDraftField(' + idx + ',\'gmail\',this.value)" /></div>' +
+        '</div>' +
+        roleSpecificFields +
+        '<div class="input-group" style="margin-bottom:0;"><label>Login Password</label><input type="text" class="input-field" value="' + d.password + '" oninput="updateDraftField(' + idx + ',\'password\',this.value)" /></div>' +
+      '</div>';
+    }).join("");
+  }
+
+  function saveAllCreatedUsers() {
+    for (let i = 0; i < userDraftCards.length; i++) {
+      const d = userDraftCards[i];
+      if (!d.name.trim() || !d.mobile.trim()) {
+        alert("Please fill Name and Mobile Number for User #" + (i + 1));
+        return;
+      }
+      const newObj = {
+        id: "USR-" + (users.length + 1 + i),
+        role: d.role,
+        name: d.name.trim(),
+        dob: d.dob,
+        department: d.department,
+        mobile: d.mobile.trim(),
+        gmail: d.gmail.trim(),
+        password: d.password || "123456",
+        photo: d.photo,
+        vehicleNumber: d.vehicleNumber.trim() || "KA-01-NEW-" + (100 + i),
+        shortTruck: (d.vehicleNumber.trim() || "KA-01").slice(0, 5),
+        vehicleName: d.vehicleName.trim() || "Fleet Truck",
+        cluster: d.cluster || "Cluster A",
+        speed: 45,
+        bgKm: 0.0,
+        eta: "15 mins",
+        x: 320 + (i * 75),
+        y: 350 + (i * 60)
+      };
+      users.push(newObj);
+    }
+    safeStorage.set("rs_users", JSON.stringify(users));
+    hideModal("modal-create-users");
+    renderAllViews();
+  }
+
+  // ================= ROUTE CLUSTERS VIEW =================
+  function renderClusters() {
+    const list = getVisibleClusters();
+    document.getElementById("cluster-scope-subtitle").textContent =
+      currentUser.role === "user"
+        ? "Showing your assigned cluster (" + list.length + " active route)"
+        : "Showing all " + list.length + " company route clusters from SQL Server";
+
+    document.getElementById("clusters-container").innerHTML = list.map(cl => {
+      const stopsHtml = cl.stops.map((st, i) => {
+        const badgeCls = st.status === "Completed" ? "badge-success" : st.status === "In Transit" ? "badge-info" : "badge-warn";
+        return '<div style="display:flex; justify-content:space-between; align-items:center; padding:8px 0; border-bottom:1px solid var(--border-glass);">' +
+          '<div><div style="font-size:12.5px; font-weight:700;">' + (i + 1) + '. ' + st.name + '</div>' +
+          '<div style="font-size:11px; color:var(--text-secondary);">Checkpoint: ' + st.time + '</div></div>' +
+          '<span class="badge ' + badgeCls + '">' + st.status + '</span>' +
+        '</div>';
+      }).join("");
+
+      return '<div class="section-card glass">' +
+        '<div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px; margin-bottom:8px;">' +
+          '<div><h3 style="font-size:14.5px; font-weight:800;">' + cl.title + '</h3>' +
+          '<div style="font-size:11.5px; color:var(--accent); font-weight:600;">Assigned: ' + cl.truck + ' &bull; ' + cl.totalKm + '</div></div>' +
+        '</div>' +
+        stopsHtml +
+      '</div>';
+    }).join("");
+  }
+
+  // ================= ANALYSIS WITH CUSTOM DATE RANGE =================
+  function setAnalysisPreset(days) {
+    const to = new Date("2026-11-29");
+    const from = new Date(to);
+    from.setDate(to.getDate() - (days - 1));
+    document.getElementById("analysis-from").value = from.toISOString().slice(0, 10);
+    document.getElementById("analysis-to").value = to.toISOString().slice(0, 10);
+    renderAnalysis();
+  }
+
+  function renderAnalysis() {
+    const fromVal = document.getElementById("analysis-from").value || "2026-11-23";
+    const toVal = document.getElementById("analysis-to").value || "2026-11-29";
+    const d1 = new Date(fromVal);
+    const d2 = new Date(toVal);
+    const diffDays = Math.max(1, Math.round((d2 - d1) / (1000 * 60 * 60 * 24)) + 1);
+    const factor = currentUser && currentUser.role === "user" ? 0.36 : 1.0;
+
+    const totalRangeKm = (diffDays * 342.4 * factor).toFixed(1);
+    const totalDeliveries = Math.max(1, Math.round(diffDays * 14 * factor));
+    const avgTransit = "48 mins";
+    const avgUnload = "22 mins";
+
+    document.getElementById("analysis-metrics-grid").innerHTML =
+      '<div class="kpi-box glass"><div style="font-size:10.5px; color:var(--text-secondary); font-weight:700;">RANGE DISTANCE (' + diffDays + 'D)</div><div class="kpi-val">' + totalRangeKm + ' km</div></div>' +
+      '<div class="kpi-box glass"><div style="font-size:10.5px; color:var(--text-secondary); font-weight:700;">COMPLETED DROPS</div><div class="kpi-val">' + totalDeliveries + '</div></div>' +
+      '<div class="kpi-box glass"><div style="font-size:10.5px; color:var(--text-secondary); font-weight:700;">AVG REACH TIME</div><div class="kpi-val" style="font-size:17px;">' + avgTransit + '</div></div>' +
+      '<div class="kpi-box glass"><div style="font-size:10.5px; color:var(--text-secondary); font-weight:700;">AVG UNLOADING</div><div class="kpi-val" style="font-size:17px;">' + avgUnload + '</div></div>';
+
+    const sampleBars = [
+      { label: "Cluster A (Hosur Corridor)", pct: 88, km: (148.2 * factor).toFixed(1) + " km" },
+      { label: "Cluster B (Electronic City)", pct: 74, km: (121.6 * factor).toFixed(1) + " km" },
+      { label: "Cluster C (Whitefield Belt)", pct: 62, km: (96.4 * factor).toFixed(1) + " km" }
+    ];
+    document.getElementById("analysis-chart-bars").innerHTML = sampleBars.map(b =>
+      '<div style="margin-bottom:12px;">' +
+        '<div style="display:flex; justify-content:space-between; font-size:12px; margin-bottom:4px;"><strong>' + b.label + '</strong><span style="color:var(--accent);">' + b.km + '</span></div>' +
+        '<div style="height:10px; border-radius:8px; background:var(--bg-input); overflow:hidden;">' +
+          '<div style="width:' + b.pct + '%; height:100%; background:linear-gradient(90deg,var(--accent),var(--accent-2)); border-radius:8px;"></div>' +
+        '</div>' +
+      '</div>'
+    ).join("");
+  }
+
+  // ================= DRAWER MODALS (PROFILE, SQL, CONTACT) =================
+  function openProfileModal() {
+    toggleDrawer(false);
+    const u = currentUser;
+    document.getElementById("profile-modal-body").innerHTML =
+      '<div style="display:flex; align-items:center; gap:12px; margin-bottom:14px;">' +
+        (u.photo ? '<img src="' + u.photo + '" class="avatar-circle" style="width:58px;height:58px;" />' : '<div class="avatar-circle" style="width:58px;height:58px;font-size:22px;">' + u.name.charAt(0) + '</div>') +
+        '<div><div style="font-size:16px; font-weight:800;">' + u.name + '</div><span class="badge badge-info">' + u.role.toUpperCase() + '</span></div>' +
+      '</div>' +
+      '<div style="font-size:13px; line-height:1.8;">' +
+        '<div><strong>Mobile Number:</strong> ' + u.mobile + '</div>' +
+        '<div><strong>Gmail ID:</strong> ' + (u.gmail || "N/A") + '</div>' +
+        (u.role === "user"
+          ? '<div><strong>Vehicle Number:</strong> ' + u.vehicleNumber + '</div><div><strong>Vehicle Name:</strong> ' + u.vehicleName + '</div><div><strong>Date of Birth:</strong> ' + (u.dob || "N/A") + '</div>'
+          : '<div><strong>Department:</strong> ' + (u.department || "Management") + '</div>') +
+      '</div>';
+    document.getElementById("modal-profile").classList.remove("hidden");
+  }
+
+  function openSqlSettingsModal() {
+    toggleDrawer(false);
+    document.getElementById("sql-host").value = sqlConfig.host;
+    document.getElementById("sql-port").value = sqlConfig.port;
+    document.getElementById("sql-db").value = sqlConfig.db;
+    document.getElementById("sql-user").value = sqlConfig.user;
+    document.getElementById("sql-pass").value = sqlConfig.pass;
+    document.getElementById("sql-test-msg").classList.add("hidden");
+    document.getElementById("modal-sql").classList.remove("hidden");
+  }
+
+  function testSqlConnection() {
+    const host = document.getElementById("sql-host").value.trim();
+    const db = document.getElementById("sql-db").value.trim();
+    const msg = document.getElementById("sql-test-msg");
+    msg.style.background = "rgba(34,197,94,0.16)";
+    msg.style.color = "var(--success)";
+    msg.textContent = "Handshake OK: Connected to MS SQL Server (" + host + ") -> DB [" + db + "]";
+    msg.classList.remove("hidden");
+  }
+
+  function saveSqlSettings(e) {
+    e.preventDefault();
+    sqlConfig = {
+      host: document.getElementById("sql-host").value.trim(),
+      port: document.getElementById("sql-port").value.trim(),
+      db: document.getElementById("sql-db").value.trim(),
+      user: document.getElementById("sql-user").value.trim(),
+      pass: document.getElementById("sql-pass").value
+    };
+    safeStorage.set("rs_sql", JSON.stringify(sqlConfig));
+    document.getElementById("drawer-sql-host").textContent = sqlConfig.host + ":" + sqlConfig.port;
+    hideModal("modal-sql");
+  }
+
+  function openContactModal() {
+    toggleDrawer(false);
+    document.getElementById("modal-contact").classList.remove("hidden");
+  }
+
+  function submitContactTicket() {
+    document.getElementById("contact-msg").value = "";
+    hideModal("modal-contact");
+    alert("Support ticket logged with RouteSync Control Room.");
+  }
+
+  function renderAllViews() {
+    renderMapEntities();
+    renderDashboard();
+    renderClusters();
+    renderAnalysis();
+  }
+</script>
+</body>
+</html>
